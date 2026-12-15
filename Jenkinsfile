@@ -1,9 +1,7 @@
 
-
 pipeline {
     agent any
 
-    // User-selectable parameters
     parameters {
         choice(
             name: 'ENVIRONMENT',
@@ -18,7 +16,6 @@ pipeline {
         )
     }
 
-    // Environment variables
     environment {
         PROJECT_OWNER = 'DevOps-Team'
         BUILD_TOOL = 'Jenkins'
@@ -60,9 +57,46 @@ pipeline {
             }
         }
 
+        stage('Development Stage') {
+            when {
+                expression {
+                    params.ENVIRONMENT == 'DEV'
+                }
+            }
+            steps {
+                echo 'Running development checks...'
+                echo 'Development environment is ready!'
+            }
+        }
+
+        stage('Testing Stage') {
+            when {
+                expression {
+                    params.ENVIRONMENT == 'TEST'
+                }
+            }
+            steps {
+                echo 'Running testing checks...'
+                echo 'Testing environment is ready!'
+            }
+        }
+
+        stage('Production Deployment') {
+            when {
+                expression {
+                    params.ENVIRONMENT == 'PROD'
+                }
+            }
+            steps {
+                echo 'Starting production deployment simulation...'
+                echo 'Production deployment simulation completed!'
+            }
+        }
+
         stage('Build Summary') {
             steps {
                 echo 'AWS Web Hosting Project'
+                echo "Environment: ${params.ENVIRONMENT}"
                 echo 'Pipeline execution completed!'
             }
         }
@@ -82,4 +116,5 @@ pipeline {
         }
     }
 }
+
 
