@@ -50,3 +50,4 @@ pipeline {
         }
     }
 }
+test -f missing-file.txt
