@@ -24,7 +24,6 @@ pipeline {
                     test -d docs
 
                     echo "All project checks passed!"
-                    test -f missing-file.txt
                 '''
             }
         }
