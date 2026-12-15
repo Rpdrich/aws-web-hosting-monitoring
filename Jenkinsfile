@@ -1,12 +1,35 @@
 
+
 pipeline {
     agent any
+
+    // User-selectable parameters
+    parameters {
+        choice(
+            name: 'ENVIRONMENT',
+            choices: ['DEV', 'TEST', 'PROD'],
+            description: 'Select deployment environment'
+        )
+
+        string(
+            name: 'PROJECT_NAME',
+            defaultValue: 'AWS-Web-Hosting',
+            description: 'Enter project name'
+        )
+    }
+
+    // Environment variables
+    environment {
+        PROJECT_OWNER = 'DevOps-Team'
+        BUILD_TOOL = 'Jenkins'
+    }
 
     stages {
 
         stage('Checkout') {
             steps {
                 echo 'Source code is available in Jenkins workspace'
+                echo "Project: ${params.PROJECT_NAME}"
             }
         }
 
@@ -25,6 +48,15 @@ pipeline {
 
                     echo "All project checks passed!"
                 '''
+            }
+        }
+
+        stage('Environment Details') {
+            steps {
+                echo "Selected Environment: ${params.ENVIRONMENT}"
+                echo "Project Name: ${params.PROJECT_NAME}"
+                echo "Project Owner: ${PROJECT_OWNER}"
+                echo "Build Tool: ${BUILD_TOOL}"
             }
         }
 
