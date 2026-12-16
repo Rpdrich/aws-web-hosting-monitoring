@@ -1,4 +1,5 @@
 pipeline {
+
     agent any
 
     parameters {
@@ -7,7 +8,6 @@ pipeline {
             choices: ['DEV', 'TEST', 'PROD'],
             description: 'Select deployment environment'
         )
-
         string(
             name: 'PROJECT_NAME',
             defaultValue: 'AWS-Web-Hosting',
@@ -69,6 +69,24 @@ pipeline {
             }
         }
 
+        stage('Docker Connectivity Test') {
+            steps {
+                sh '''
+                    set -e
+                    echo "Checking Docker CLI..."
+                    /Users/richa/.docker/bin/docker --version
+
+                    echo "Checking Docker Engine connection..."
+                    /Users/richa/.docker/bin/docker version
+
+                    echo "Listing running containers..."
+                    /Users/richa/.docker/bin/docker ps
+
+                    echo "Jenkins Docker connectivity successful!"
+                '''
+            }
+        }
+
         stage('Development Stage') {
             when {
                 expression { params.ENVIRONMENT == 'DEV' }
@@ -112,11 +130,9 @@ pipeline {
         success {
             echo 'PIPELINE SUCCESS!'
         }
-
         failure {
             echo 'PIPELINE FAILED!'
         }
-
         always {
             echo 'Pipeline execution finished.'
         }
