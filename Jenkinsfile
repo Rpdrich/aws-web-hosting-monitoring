@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -33,16 +32,13 @@ pipeline {
         stage('Project Validation') {
             steps {
                 echo 'Starting project validation...'
-
                 sh '''
                     set -e
-
                     test -f README.md
                     test -d cloudwatch
                     test -d ec2
                     test -d s3-backup
                     test -d docs
-
                     echo "All project checks passed!"
                 '''
             }
@@ -57,11 +53,25 @@ pipeline {
             }
         }
 
+        stage('Credentials Test') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "Credentials loaded successfully!"
+                        echo "Docker Hub Username: $DOCKER_USER"
+                        echo "Password is securely stored."
+                    '''
+                }
+            }
+        }
+
         stage('Development Stage') {
             when {
-                expression {
-                    params.ENVIRONMENT == 'DEV'
-                }
+                expression { params.ENVIRONMENT == 'DEV' }
             }
             steps {
                 echo 'Running development checks...'
@@ -71,9 +81,7 @@ pipeline {
 
         stage('Testing Stage') {
             when {
-                expression {
-                    params.ENVIRONMENT == 'TEST'
-                }
+                expression { params.ENVIRONMENT == 'TEST' }
             }
             steps {
                 echo 'Running testing checks...'
@@ -83,9 +91,7 @@ pipeline {
 
         stage('Production Deployment') {
             when {
-                expression {
-                    params.ENVIRONMENT == 'PROD'
-                }
+                expression { params.ENVIRONMENT == 'PROD' }
             }
             steps {
                 echo 'Starting production deployment simulation...'
@@ -116,5 +122,3 @@ pipeline {
         }
     }
 }
-
-
