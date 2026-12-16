@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -85,26 +84,26 @@ pipeline {
             steps {
                 sh '''
                     set -e
-
                     export PATH="/Users/richa/.docker/bin:/Applications/Docker.app/Contents/Resources/bin:$PATH"
-
                     DOCKER=/Users/richa/.docker/bin/docker
 
-                    echo "Checking Docker credential helper..."
-                    command -v docker-credential-desktop
+                    echo "Checking Docker Buildx..."
+                    $DOCKER buildx version
 
-                    echo "Building Docker image..."
-
-                    $DOCKER build \
+                    echo "Building AMD64 Docker image..."
+                    $DOCKER buildx build \
+                        --platform linux/amd64 \
+                        --load \
                         -t jenkins-docker-demo:${BUILD_NUMBER} \
                         -t jenkins-docker-demo:latest \
                         ./jenkins-docker-demo
 
-                    echo "Verifying Docker image..."
+                    echo "Verifying image architecture..."
+                    $DOCKER image inspect \
+                        --format '{{.Os}}/{{.Architecture}}' \
+                        jenkins-docker-demo:${BUILD_NUMBER}
 
-                    $DOCKER image inspect jenkins-docker-demo:${BUILD_NUMBER}
-
-                    echo "Docker image built successfully!"
+                    echo "AMD64 Docker image built successfully!"
                 '''
             }
         }
