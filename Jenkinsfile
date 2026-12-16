@@ -85,7 +85,12 @@ pipeline {
                 sh '''
                     set -e
 
+                    export PATH="/Users/richa/.docker/bin:/Applications/Docker.app/Contents/Resources/bin:$PATH"
+
                     DOCKER=/Users/richa/.docker/bin/docker
+
+                    echo "Checking Docker credential helper..."
+                    command -v docker-credential-desktop
 
                     echo "Building Docker image..."
 
