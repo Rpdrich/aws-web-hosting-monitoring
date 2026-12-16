@@ -1,5 +1,4 @@
 pipeline {
-
     agent any
 
     parameters {
@@ -21,7 +20,6 @@ pipeline {
     }
 
     stages {
-
         stage('Checkout') {
             steps {
                 echo 'Source code is available in Jenkins workspace'
@@ -31,7 +29,6 @@ pipeline {
 
         stage('Project Validation') {
             steps {
-                echo 'Starting project validation...'
                 sh '''
                     set -e
                     test -f README.md
@@ -39,6 +36,8 @@ pipeline {
                     test -d ec2
                     test -d s3-backup
                     test -d docs
+                    test -f jenkins-docker-demo/Dockerfile
+                    test -f jenkins-docker-demo/index.html
                     echo "All project checks passed!"
                 '''
             }
@@ -73,16 +72,33 @@ pipeline {
             steps {
                 sh '''
                     set -e
-                    echo "Checking Docker CLI..."
                     /Users/richa/.docker/bin/docker --version
-
-                    echo "Checking Docker Engine connection..."
                     /Users/richa/.docker/bin/docker version
-
-                    echo "Listing running containers..."
                     /Users/richa/.docker/bin/docker ps
-
                     echo "Jenkins Docker connectivity successful!"
+                '''
+            }
+        }
+
+        stage('Docker Image Build') {
+            steps {
+                sh '''
+                    set -e
+
+                    DOCKER=/Users/richa/.docker/bin/docker
+
+                    echo "Building Docker image..."
+
+                    $DOCKER build \
+                        -t jenkins-docker-demo:${BUILD_NUMBER} \
+                        -t jenkins-docker-demo:latest \
+                        ./jenkins-docker-demo
+
+                    echo "Verifying Docker image..."
+
+                    $DOCKER image inspect jenkins-docker-demo:${BUILD_NUMBER}
+
+                    echo "Docker image built successfully!"
                 '''
             }
         }
