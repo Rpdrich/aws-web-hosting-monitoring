@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -55,7 +56,7 @@ pipeline {
         stage('Credentials Test') {
             steps {
                 withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub-credentials',
+                    credentialsId: 'dockerhub-real-credentials',
                     usernameVariable: 'DOCKER_USER',
                     passwordVariable: 'DOCKER_PASS'
                 )]) {
@@ -108,6 +109,50 @@ pipeline {
             }
         }
 
+        stage('Docker Hub Push') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-real-credentials',
+                    usernameVariable: 'DOCKERHUB_USER',
+                    passwordVariable: 'DOCKERHUB_TOKEN'
+                )]) {
+                    sh '''
+                        set -e
+
+                        export PATH="/Users/richa/.docker/bin:/Applications/Docker.app/Contents/Resources/bin:$PATH"
+
+                        DOCKER=/Users/richa/.docker/bin/docker
+
+                        echo "Logging in to Docker Hub..."
+
+                        echo "$DOCKERHUB_TOKEN" | $DOCKER login \
+                            --username "$DOCKERHUB_USER" \
+                            --password-stdin
+
+                        trap '"$DOCKER" logout >/dev/null 2>&1 || true' EXIT
+
+                        echo "Tagging Docker images..."
+
+                        $DOCKER tag jenkins-docker-demo:${BUILD_NUMBER} \
+                            "$DOCKERHUB_USER/jenkins-docker-demo:${BUILD_NUMBER}"
+
+                        $DOCKER tag jenkins-docker-demo:${BUILD_NUMBER} \
+                            "$DOCKERHUB_USER/jenkins-docker-demo:latest"
+
+                        echo "Pushing build image..."
+
+                        $DOCKER push "$DOCKERHUB_USER/jenkins-docker-demo:${BUILD_NUMBER}"
+
+                        echo "Pushing latest image..."
+
+                        $DOCKER push "$DOCKERHUB_USER/jenkins-docker-demo:latest"
+
+                        echo "Docker Hub push completed successfully!"
+                    '''
+                }
+            }
+        }
+
         stage('Development Stage') {
             when {
                 expression { params.ENVIRONMENT == 'DEV' }
@@ -142,6 +187,7 @@ pipeline {
             steps {
                 echo 'AWS Web Hosting Project'
                 echo "Environment: ${params.ENVIRONMENT}"
+                echo 'Docker image built and pushed to Docker Hub!'
                 echo 'Pipeline execution completed!'
             }
         }
