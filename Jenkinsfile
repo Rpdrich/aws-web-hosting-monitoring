@@ -152,6 +152,31 @@ pipeline {
             }
         }
 
+
+        stage('EC2 SSH Connection Test') {
+            steps {
+                withCredentials([sshUserPrivateKey(
+                    credentialsId: 'jenkins-ec2-ssh',
+                    keyFileVariable: 'EC2_SSH_KEY',
+                    usernameVariable: 'EC2_SSH_USER'
+                )]) {
+                    sh '''
+                        set -e
+                        echo "Testing Jenkins SSH connection to EC2..."
+
+                        ssh -i "$EC2_SSH_KEY" \
+                            -o BatchMode=yes \
+                            -o ConnectTimeout=10 \
+                            -o StrictHostKeyChecking=accept-new \
+                            "$EC2_SSH_USER@13.201.185.183" \
+                            'echo "Connected user: $(whoami)"; hostname'
+
+                        echo "EC2 SSH connection successful!"
+                    '''
+                }
+            }
+        }
+
         stage('Development Stage') {
             when {
                 expression { params.ENVIRONMENT == 'DEV' }
