@@ -177,6 +177,43 @@ pipeline {
             }
         }
 
+        stage('EC2 Deployment') {
+            steps {
+                withCredentials([sshUserPrivateKey(
+                    credentialsId: 'jenkins-ec2-ssh',
+                    keyFileVariable: 'EC2_SSH_KEY',
+                    usernameVariable: 'EC2_SSH_USER'
+                )]) {
+                    sh '''
+                        set -e
+                        echo "Deploying build ${BUILD_NUMBER} to EC2..."
+
+                        ssh -i "$EC2_SSH_KEY" -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new "$EC2_SSH_USER@13.201.185.183" "bash -s -- '$BUILD_NUMBER'" <<'REMOTE'
+set -e
+
+BUILD_NUMBER="$1"
+IMAGE="medhakk/jenkins-docker-demo:${BUILD_NUMBER}"
+
+echo "Pulling image: $IMAGE"
+sudo docker pull "$IMAGE"
+
+echo "Replacing previous demo container..."
+sudo docker rm -f jenkins-docker-demo-ec2 >/dev/null 2>&1 || true
+
+echo "Starting new container..."
+sudo docker run -d --name jenkins-docker-demo-ec2 --restart unless-stopped -p 8080:80 "$IMAGE"
+
+echo "Checking application..."
+sudo docker ps --filter name=jenkins-docker-demo-ec2
+curl -fsS "http$(printf '\072')//localhost:8080/" >/dev/null
+
+echo "EC2 deployment successful!"
+REMOTE
+                    '''
+                }
+            }
+        }
+
         stage('Development Stage') {
             when {
                 expression { params.ENVIRONMENT == 'DEV' }
