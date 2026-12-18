@@ -187,33 +187,62 @@ pipeline {
                     sh '''
                         set -e
                         echo "Deploying build ${BUILD_NUMBER} to EC2..."
-
                         ssh -i "$EC2_SSH_KEY" -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new "$EC2_SSH_USER@13.201.185.183" "bash -s -- '$BUILD_NUMBER'" <<'REMOTE'
 set -e
 
 BUILD_NUMBER="$1"
 IMAGE="medhakk/jenkins-docker-demo:${BUILD_NUMBER}"
+HEALTH_URL="http$(printf '\072')//localhost:8080/"
+
+PREVIOUS_IMAGE=$(sudo docker inspect --format='{{.Config.Image}}' jenkins-docker-demo-ec2 2>/dev/null || true)
+echo "Previous image: ${PREVIOUS_IMAGE:-none}"
 
 echo "Pulling image: $IMAGE"
 sudo docker pull "$IMAGE"
 
-echo "Replacing previous demo container..."
+echo "Replacing demo container..."
 sudo docker rm -f jenkins-docker-demo-ec2 >/dev/null 2>&1 || true
 
 echo "Starting new container..."
 sudo docker run -d --name jenkins-docker-demo-ec2 --restart unless-stopped -p 8080:80 "$IMAGE"
 
-echo "Checking application..."
-sudo docker ps --filter name=jenkins-docker-demo-ec2
-curl -fsS "http$(printf '\072')//localhost:8080/" >/dev/null
+check_health() {
+    for attempt in 1 2 3 4 5; do
+        if curl -fsS "$HEALTH_URL" >/dev/null; then
+            return 0
+        fi
+        echo "Health check attempt $attempt failed; retrying..."
+        sleep 2
+    done
+    return 1
+}
 
+echo "Checking new deployment..."
+if ! check_health; then
+    echo "Deployment failed. Rolling back..."
+    sudo docker rm -f jenkins-docker-demo-ec2 >/dev/null 2>&1 || true
+
+    if [ -n "$PREVIOUS_IMAGE" ]; then
+        sudo docker run -d --name jenkins-docker-demo-ec2 --restart unless-stopped -p 8080:80 "$PREVIOUS_IMAGE"
+        if check_health; then
+            echo "Rollback successful: $PREVIOUS_IMAGE"
+        else
+            echo "Rollback health check also failed."
+        fi
+    else
+        echo "No previous image available for rollback."
+    fi
+
+    exit 1
+fi
+
+sudo docker ps --filter name=jenkins-docker-demo-ec2
 echo "EC2 deployment successful!"
 REMOTE
                     '''
                 }
             }
         }
-
         stage('Development Stage') {
             when {
                 expression { params.ENVIRONMENT == 'DEV' }
