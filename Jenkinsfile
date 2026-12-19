@@ -286,10 +286,40 @@ REMOTE
     post {
         success {
             echo 'PIPELINE SUCCESS!'
+
+            emailext(
+                to: 'richapriydarshi@gmail.com',
+                subject: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                body: """Your Jenkins pipeline completed successfully!
+
+Job: ${env.JOB_NAME}
+Build Number: #${env.BUILD_NUMBER}
+Environment: ${params.ENVIRONMENT}
+Build URL: ${env.BUILD_URL}
+
+Your CI/CD pipeline completed successfully.
+"""
+            )
         }
+
         failure {
             echo 'PIPELINE FAILED!'
+
+            emailext(
+                to: 'richapriydarshi@gmail.com',
+                subject: "FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                body: """Your Jenkins pipeline has failed.
+
+Job: ${env.JOB_NAME}
+Build Number: #${env.BUILD_NUMBER}
+Environment: ${params.ENVIRONMENT}
+Build URL: ${env.BUILD_URL}
+
+Please check the Jenkins console output.
+"""
+            )
         }
+
         always {
             echo 'Pipeline execution finished.'
         }
