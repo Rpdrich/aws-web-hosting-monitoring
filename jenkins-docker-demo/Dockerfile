@@ -1,5 +1,3 @@
-FROM nginx:alpine
-
-COPY index.html /usr/share/nginx/html/index.html
-
+FROM alpine:3.21
 EXPOSE 80
+CMD ["sh", "-c", "sleep 3600"]
