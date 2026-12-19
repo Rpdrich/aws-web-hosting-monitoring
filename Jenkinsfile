@@ -61,7 +61,6 @@ pipeline {
                 )]) {
                     sh '''
                         echo "Credentials loaded successfully!"
-                        echo "Docker Hub Username: $DOCKER_USER"
                         echo "Password is securely stored."
                     '''
                 }
@@ -167,7 +166,7 @@ pipeline {
                         ssh -i "$EC2_SSH_KEY" \
                             -o BatchMode=yes \
                             -o ConnectTimeout=10 \
-                            -o StrictHostKeyChecking=accept-new \
+                            -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/Users/richa/.ssh/known_hosts \
                             "$EC2_SSH_USER@13.201.185.183" \
                             'echo "Connected user: $(whoami)"; hostname'
 
@@ -187,7 +186,7 @@ pipeline {
                     sh '''
                         set -e
                         echo "Deploying build ${BUILD_NUMBER} to EC2..."
-                        ssh -i "$EC2_SSH_KEY" -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new "$EC2_SSH_USER@13.201.185.183" "bash -s -- '$BUILD_NUMBER'" <<'REMOTE'
+                        ssh -i "$EC2_SSH_KEY" -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/Users/richa/.ssh/known_hosts "$EC2_SSH_USER@13.201.185.183" "bash -s -- '$BUILD_NUMBER'" <<'REMOTE'
 set -e
 
 BUILD_NUMBER="$1"
